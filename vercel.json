@@ -1,0 +1,16 @@
+{
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/photos", "destination": "/#gallery", "permanent": true },
+    { "source": "/property-layout", "destination": "/#floorplans", "permanent": true },
+    { "source": "/commercial", "destination": "/#neighborhood", "permanent": true },
+    { "source": "/contact", "destination": "/#contact", "permanent": true },
+    { "source": "/rental-application", "destination": "/apply.html", "permanent": true }
+  ],
+  "headers": [
+    {
+      "source": "/print/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    }
+  ]
+}

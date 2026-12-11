@@ -9,6 +9,8 @@ index.html        — the entire site (all sections)
 css/styles.css    — design system + all styling
 js/main.js        — scroll reveals, counters, mobile nav, parallax, contact form
 api/inquiry.js    — Vercel Function that emails contact form inquiries (see Contact form)
+vercel.json       — redirects from the old site's page addresses
+sitemap.xml, robots.txt — for search engines
 ```
 
 ## Sections
@@ -49,6 +51,22 @@ The "Send Inquiry" form posts to `/api/inquiry` (`api/inquiry.js`, a Vercel Func
 | `INQUIRY_FROM` | no | Sender, e.g. `Aspen Square Website <website@mclayproperties.com>`. Needs the domain verified in Resend; leave unset until then to use Resend's shared test sender, which only delivers to the Resend account's own address. |
 
 Until the two required variables exist, or on a host with no function, the form falls back to opening the visitor's email app (`mailto:`), so the page works as a plain static site too. If a send fails, the visitor is told to call or email instead, and the reason is written to the Vercel function logs. A hidden field (`trap`) and a per-visitor limit of 5 sends per 10 minutes cut down on bot submissions. The fallback address and phone number are at the top of the contact form block in `js/main.js`.
+
+## Search and the old site's addresses
+
+The site's real address is `https://www.mclayproperties.com/` (the bare domain redirects to it in Vercel). `index.html` carries the canonical tag, `og:url` and structured-data URL; `sitemap.xml` lists the one indexable page and `robots.txt` points to it. `apply.html` is deliberately `noindex` and left out of the sitemap.
+
+`vercel.json` permanently redirects the old Wix pages so existing links and search results keep working:
+
+| Old address | Goes to |
+| --- | --- |
+| `/photos` | `/#gallery` |
+| `/property-layout` | `/#floorplans` |
+| `/commercial` (the old Directions page) | `/#neighborhood` |
+| `/contact` | `/#contact` |
+| `/rental-application` | `/apply.html` |
+
+It also marks everything under `/print/` as `noindex`, since those are handouts, not pages.
 
 ## Content notes
 
