@@ -1,0 +1,12 @@
+# Old Wix page addresses → their place on the new site (Cloudflare Pages).
+# vercel.json holds the same list for Vercel; keep the two in step until the move is done.
+/photos              /#gallery       301
+/photos/             /#gallery       301
+/property-layout     /#floorplans    301
+/property-layout/    /#floorplans    301
+/commercial          /#neighborhood  301
+/commercial/         /#neighborhood  301
+/contact             /#contact       301
+/contact/            /#contact       301
+/rental-application  /apply          301
+/rental-application/ /apply          301

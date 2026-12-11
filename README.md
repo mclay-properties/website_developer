@@ -9,7 +9,9 @@ index.html        — the entire site (all sections)
 css/styles.css    — design system + all styling
 js/main.js        — scroll reveals, counters, mobile nav, parallax, contact form
 api/inquiry.js    — Vercel Function that emails contact form inquiries (see Contact form)
-vercel.json       — redirects from the old site's page addresses
+functions/api/inquiry.js — the same function for Cloudflare Pages (see Hosting)
+vercel.json       — redirects from the old site's page addresses (Vercel)
+_redirects, _headers — the same redirects and headers for Cloudflare Pages
 sitemap.xml, robots.txt — for search engines
 ```
 
@@ -42,7 +44,7 @@ The lightbox then loads the tour in an embedded frame the first time it's opened
 
 ## Contact form
 
-The "Send Inquiry" form posts to `/api/inquiry` (`api/inquiry.js`, a Vercel Function), which emails the leasing inbox through [Resend](https://resend.com). It has no dependencies and needs these environment variables in Vercel (Project → Settings → Environment Variables; redeploy after changing them):
+The "Send Inquiry" form posts to `/api/inquiry` (`api/inquiry.js` on Vercel, `functions/api/inquiry.js` on Cloudflare Pages), which emails the leasing inbox through [Resend](https://resend.com). It has no dependencies and needs these environment variables in Vercel (Project → Settings → Environment Variables; redeploy after changing them):
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
@@ -52,11 +54,26 @@ The "Send Inquiry" form posts to `/api/inquiry` (`api/inquiry.js`, a Vercel Func
 
 Until the two required variables exist, or on a host with no function, the form falls back to opening the visitor's email app (`mailto:`), so the page works as a plain static site too. If a send fails, the visitor is told to call or email instead, and the reason is written to the Vercel function logs. A hidden field (`trap`) and a per-visitor limit of 5 sends per 10 minutes cut down on bot submissions. The fallback address and phone number are at the top of the contact form block in `js/main.js`.
 
+## Hosting
+
+The repo deploys unchanged to either Vercel or Cloudflare Pages; each host reads its own files and serves the other's as inert static files.
+
+| | Vercel | Cloudflare Pages |
+| --- | --- | --- |
+| Contact form function | `api/inquiry.js` | `functions/api/inquiry.js` |
+| Old-address redirects | `vercel.json` | `_redirects` |
+| `noindex` on `/print/` | `vercel.json` | `_headers` |
+| Function settings | Environment Variables | Variables and Secrets |
+
+On Cloudflare Pages: connect the GitHub repo, use no build command, and publish the repository root. Add `RESEND_API_KEY` (as a secret) and `INQUIRY_TO` under the project's Variables and Secrets, then redeploy. Pages serves `apply.html` at `/apply` and redirects the `.html` address to it.
+
+The two function files and the two redirect lists are deliberate duplicates. Change both while both hosts are in use, and delete the unused host's files once the move is final.
+
 ## Search and the old site's addresses
 
 The site's real address is `https://www.mclayproperties.com/` (the bare domain redirects to it in Vercel). `index.html` carries the canonical tag, `og:url` and structured-data URL; `sitemap.xml` lists the one indexable page and `robots.txt` points to it. `apply.html` is deliberately `noindex` and left out of the sitemap.
 
-`vercel.json` permanently redirects the old Wix pages so existing links and search results keep working:
+`vercel.json` (and `_redirects` on Cloudflare Pages) permanently redirects the old Wix pages so existing links and search results keep working:
 
 | Old address | Goes to |
 | --- | --- |

@@ -1,0 +1,3 @@
+# Handouts under /print/ are files for people, not pages for search engines.
+/print/*
+  X-Robots-Tag: noindex
