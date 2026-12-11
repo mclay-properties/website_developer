@@ -69,6 +69,34 @@ On Cloudflare Pages: connect the GitHub repo, use no build command, and publish 
 
 The two function files and the two redirect lists are deliberate duplicates. Change both while both hosts are in use, and delete the unused host's files once the move is final.
 
+### Cloudflare setup status (12/11/26)
+
+Not deployed on Cloudflare yet. Read this before continuing.
+
+**What happened.** The first attempt created a Cloudflare *Worker* named `website-developer`, not a *Pages* project. Its build cloned this repo and branch correctly, then `npx wrangler deploy` (wrangler 4.173.1) stopped with:
+
+> This project has a `functions` directory and static files in its root, which looks like a Cloudflare Pages project using Pages Functions. Automatic configuration cannot migrate Pages Functions to Workers yet, and deploying the project root as static assets would leave the Functions undeployed.
+
+Nothing from this repo is live on that Worker. Its only "Ready" versions are the empty starter Worker plus two variables added in the dashboard. `RESEND_API_KEY` was entered there as a plain variable, not a secret.
+
+**Next steps (dashboard, no repo change needed).**
+
+1. Create a new project as **Pages**: Workers & Pages → Create → the "Looking to deploy Pages? Get started" link → import this repo, production branch `claude/mclay-properties-redesign-9nkat2`, framework preset None, no build command, output directory `/`.
+2. On the new project add `RESEND_API_KEY` as a **Secret** and `INQUIRY_TO` as plain text, then redeploy.
+3. On the `pages.dev` address check: home page and hero video load; `/photos`, `/property-layout`, `/commercial`, `/contact` and `/rental-application` redirect; `/apply` loads; `/print/` files carry `X-Robots-Tag: noindex`; a real contact form submission arrives by email.
+4. Delete the `website-developer` Worker so only one project exists.
+
+The alternative, converting the repo to a Worker with a Wrangler configuration file and a rewritten function, was not chosen. Say so here if that changes.
+
+**Open items for the domain switch.**
+
+- **Nameservers.** Pages serves the bare domain (`mclayproperties.com`) only when the domain's nameservers are Cloudflare's. Switch day is therefore Wix → Cloudflare nameservers; registration and email stay at GoDaddy. Verified in public DNS on 12/11/26: nameservers `ns1/ns2.wix.com`; MX `smtp.secureserver.net` (priority 0) and `mailstore1.secureserver.net` (priority 10); CNAME `email` → `email.secureserver.net`; no TXT (SPF) record found. Enter the MX and `email` records in Cloudflare as DNS only before changing nameservers, and compare against the full record list in the Wix dashboard first.
+- **Bare domain → www.** Vercel did this redirect itself; Pages does not. Add a redirect rule in Cloudflare, since the canonical tag names the `www` address.
+- **Resend sender.** The shared test sender delivers only to the Resend account's own address. Verify `mclayproperties.com` in Resend (adds DNS records) and set `INQUIRY_FROM` before launch.
+- **Rental application.** `js/apply.js` still posts to FormSubmit with a temporary testing inbox. Switch `endpoint` to the leasing inbox at launch and activate it from that inbox.
+- **Account ownership.** The Cloudflare project is in a personal account for now. Decide whether it moves to an account the property owner holds before the custom domain is attached.
+- **File sizes.** 56 files, largest 9.9 MB (`media/aerial-sign-ascent.mp4`); Pages allows 25 MB per file.
+
 ## Search and the old site's addresses
 
 The site's real address is `https://www.mclayproperties.com/` (the bare domain redirects to it in Vercel). `index.html` carries the canonical tag, `og:url` and structured-data URL; `sitemap.xml` lists the one indexable page and `robots.txt` points to it. `apply.html` is deliberately `noindex` and left out of the sitemap.
