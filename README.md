@@ -69,33 +69,60 @@ On Cloudflare Pages: connect the GitHub repo, use no build command, and publish 
 
 The two function files and the two redirect lists are deliberate duplicates. Change both while both hosts are in use, and delete the unused host's files once the move is final.
 
-### Cloudflare setup status (12/11/26)
+### Cloudflare setup status (evening of 12/11/26)
 
-Not deployed on Cloudflare yet. Read this before continuing.
+The site is deployed on Cloudflare Pages and ready for the domain switch. The domain itself has **not** been switched: `mclayproperties.com` still uses the Wix nameservers and the live site is still the Wix one. This replaces the earlier note about the failed Worker deploy.
 
-**What happened.** The first attempt created a Cloudflare *Worker* named `website-developer`, not a *Pages* project. Its build cloned this repo and branch correctly, then `npx wrangler deploy` (wrangler 4.173.1) stopped with:
+**Done and checked**
 
-> This project has a `functions` directory and static files in its root, which looks like a Cloudflare Pages project using Pages Functions. Automatic configuration cannot migrate Pages Functions to Workers yet, and deploying the project root as static assets would leave the Functions undeployed.
+- **Pages project `aspen-square`**, in Miles's Cloudflare account (not Michael's). Connected to this repo, production branch `claude/mclay-properties-redesign-9nkat2`, framework preset None, no build command, output directory `/`. Live at `https://aspen-square.pages.dev`.
+- **Checks on the `pages.dev` address:** home page, `/apply`, styles, scripts, `sitemap.xml`, `robots.txt` and all media return 200; the five old Wix addresses redirect (with and without a trailing slash); `/print/` files carry `X-Robots-Tag: noindex`; `/apply.html` redirects to `/apply`.
+- **Video on iPhone:** the hero and Aerial Views videos play on an iPhone. Noted because `pages.dev` answers range requests with the whole file (200, not 206), which often breaks Safari. Re-test on an iPhone on the real domain after the switch.
+- **Contact form:** `RESEND_API_KEY` (Secret) and `INQUIRY_TO` (Text) are set on the project. A real test inquiry sent through `/api/inquiry` arrived by email. `INQUIRY_TO` is currently Miles's own address, because Resend's shared sender only delivers to the Resend account's address.
+- **Domain added to Cloudflare** (Free plan). Status: pending until the nameservers change. Assigned nameservers: `sloan.ns.cloudflare.com` and `trevor.ns.cloudflare.com`.
+- **DNS records in the Cloudflare zone** (not in use until the switch):
 
-Nothing from this repo is live on that Worker. Its only "Ready" versions are the empty starter Worker plus two variables added in the dashboard. `RESEND_API_KEY` was entered there as a plain variable, not a secret.
+  | Type | Name | Content | Proxy |
+  | --- | --- | --- | --- |
+  | A | `@` | `192.0.2.1` (placeholder so the redirect rule can answer) | Proxied |
+  | CNAME | `www` | `aspen-square.pages.dev` | Proxied |
+  | CNAME | `email` | `email.secureserver.net` | DNS only |
+  | MX | `@` | `smtp.secureserver.net`, priority 0 | DNS only |
+  | MX | `@` | `mailstore1.secureserver.net`, priority 10 | DNS only |
 
-**Next steps (dashboard, no repo change needed).**
+  Cloudflare's import also found three Wix A records, `www` → `cdn3.wixdns.net` and `m` → `www132.wixdns.net` (the old Wix mobile site). Those five were deleted from the Cloudflare copy. The import had `email` as Proxied; it was changed to DNS only.
+- **Custom domain:** `www.mclayproperties.com` is attached to the Pages project through "CNAME setup" and shows "Inactive (Requires DNS setup)" until the switch. The bare domain is deliberately not attached; Pages only accepts it after the nameservers move, and the redirect rule covers it.
+- **Redirect rule** "Redirect root to www" (Rules → Redirect Rules): wildcard pattern `http*://mclayproperties.com/*` → `https://www.mclayproperties.com/${2}`, 301, preserve query string on. The query string matters for the printed QR codes (`https://mclayproperties.com/?utm_source=sign&utm_medium=qr`). Deploy was being clicked as this note was written; confirm the rule is listed as active.
+- **DNSSEC:** the domain has no DS record (checked in public DNS), so a nameserver change will not break resolution.
 
-1. Create a new project as **Pages**: Workers & Pages → Create → the "Looking to deploy Pages? Get started" link → import this repo, production branch `claude/mclay-properties-redesign-9nkat2`, framework preset None, no build command, output directory `/`.
-2. On the new project add `RESEND_API_KEY` as a **Secret** and `INQUIRY_TO` as plain text, then redeploy.
-3. On the `pages.dev` address check: home page and hero video load; `/photos`, `/property-layout`, `/commercial`, `/contact` and `/rental-application` redirect; `/apply` loads; `/print/` files carry `X-Robots-Tag: noindex`; a real contact form submission arrives by email.
-4. Delete the `website-developer` Worker so only one project exists.
+**Not confirmed**
 
-The alternative, converting the repo to a Worker with a Wrangler configuration file and a rewritten function, was not chosen. Say so here if that changes.
+- Whether the Wix dashboard's DNS list has records that neither the public lookups nor Cloudflare's import found (a TXT record, for example). Compare before switching.
+- Whether the earlier `website-developer` Worker still exists. It is not in Miles's account; if it is in another account, delete it there.
 
-**Open items for the domain switch.**
+**The switch**
 
-- **Nameservers.** Pages serves the bare domain (`mclayproperties.com`) only when the domain's nameservers are Cloudflare's. Switch day is therefore Wix → Cloudflare nameservers; registration and email stay at GoDaddy. Verified in public DNS on 12/11/26: nameservers `ns1/ns2.wix.com`; MX `smtp.secureserver.net` (priority 0) and `mailstore1.secureserver.net` (priority 10); CNAME `email` → `email.secureserver.net`; no TXT (SPF) record found. Enter the MX and `email` records in Cloudflare as DNS only before changing nameservers, and compare against the full record list in the Wix dashboard first.
-- **Bare domain → www.** Vercel did this redirect itself; Pages does not. Add a redirect rule in Cloudflare, since the canonical tag names the `www` address.
-- **Resend sender.** The shared test sender delivers only to the Resend account's own address. Verify `mclayproperties.com` in Resend (adds DNS records) and set `INQUIRY_FROM` before launch.
-- **Rental application.** `js/apply.js` still posts to FormSubmit with a temporary testing inbox. Switch `endpoint` to the leasing inbox at launch and activate it from that inbox.
-- **Account ownership.** The Cloudflare project is in a personal account for now. Decide whether it moves to an account the property owner holds before the custom domain is attached.
-- **File sizes.** 56 files, largest 9.9 MB (`media/aerial-sign-ascent.mp4`); Pages allows 25 MB per file.
+1. Compare the table above with the full record list in the Wix dashboard and add anything missing to Cloudflare first.
+2. At GoDaddy: My Products → Domains → `mclayproperties.com` → DNS → Nameservers → Change Nameservers → use your own, and replace `ns1.wix.com` / `ns2.wix.com` with the two Cloudflare nameservers above.
+3. Leave the Wix site and subscription in place as the fallback for about two weeks.
+
+Expect a few minutes of errors on `www` after the change spreads, while Cloudflare verifies the custom domain and issues its certificate. Cloudflare emails the account when the domain becomes active.
+
+**After the switch, check**
+
+- `https://www.mclayproperties.com/` loads the new site, and the Pages custom domain shows Active (use "Complete DNS setup" → "Check DNS records" on the Custom domains tab if it stays inactive).
+- `http://mclayproperties.com/` and `https://mclayproperties.com/?utm_source=sign&utm_medium=qr` both land on `https://www.mclayproperties.com/` with the query string kept.
+- `/photos`, `/property-layout`, `/commercial`, `/contact` and `/rental-application` redirect on the real domain.
+- Email in both directions for the owner's address, and the `email.mclayproperties.com` webmail address.
+- Video on an iPhone, and a real contact form submission.
+
+**Still open after launch**
+
+- **Resend sender.** Add `mclayproperties.com` in Resend, enter the DNS records it lists in Cloudflare, then set `INQUIRY_FROM` and change `INQUIRY_TO` to the leasing inbox. Until then inquiries reach Miles, who has to forward them.
+- **Rental application.** `js/apply.js` still posts to FormSubmit with the temporary testing inbox. Switch `endpoint` to the leasing inbox when someone with access to that inbox can click FormSubmit's activation email; switching earlier loses applications.
+- **SPF.** The domain has no SPF record. Add one that covers GoDaddy email and, once verified, Resend.
+- **Vercel cleanup.** `www.mclayproperties.com` and `mclayproperties.com` are attached to the `mclay-properties` project in Miles's Vercel account from before the move to Cloudflare. Remove them there, and delete `api/inquiry.js` and `vercel.json` from this repo once Vercel is retired. The `mclay-properties.vercel.app` preview keeps working until then.
+- **Account ownership.** The Cloudflare project and domain sit in Miles's personal account. Decide whether they move to an account the property owner holds.
 
 ## Search and the old site's addresses
 
